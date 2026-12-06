@@ -37,6 +37,7 @@ var Breeding = {
   /** キャッシュ済みデータで描画（サーバー呼出し不要） */
   render: function() {
     App.setDateDefault('move-date');
+    MatingPlan.renderPanel();
 
     var container = document.getElementById('breeding-list');
     var merged = Breeding.buildMergedList();
@@ -64,6 +65,7 @@ var Breeding = {
       }
     }
     html += '</div>';
+    var today = App.today();
 
     for (var i = 0; i < merged.length; i++) {
       var item = merged[i];
@@ -73,7 +75,8 @@ var Breeding = {
                  : item.kind === 'reheat' ? 'reheat-' + s.sowNo
                  : 'card-' + s.sowNo;
 
-      html += '<div class="card ' + t.cls + '" id="' + cardId + '">';
+      var planned = MatingPlan.isChecked(s.sowNo);
+      html += '<div class="card ' + t.cls + (planned ? ' plan-checked' : '') + '" id="' + cardId + '">';
       html += '<div class="card-header">';
       html += '<span class="sow-no">No.' + s.sowNo + ' <span class="type-chip ' + t.cls + '">' + t.label + '</span></span>';
       html += '<span class="pen-no">Pen ' + s.penNo + '</span>';
@@ -97,13 +100,17 @@ var Breeding = {
         html += '<div class="bt-history">';
         for (var j = 0; j < s.btHistory.length; j++) {
           var b = s.btHistory[j];
-          html += '<span class="bt-chip bt-deletable" onclick="event.stopPropagation();Breeding.confirmDeleteBT(\'' + s.sowNo + '\',\'' + b.date + '\',' + b.bt + ')">' + (b.date || '').slice(5) + ' ' + b.bt + '</span>';
+          // 今日入力したBT値だけ枠の色を変え、どこまで入力したか一目で分かるようにする
+          var todayCls = String(b.date || '') === today ? ' bt-today' : '';
+          html += '<span class="bt-chip bt-deletable' + todayCls + '" onclick="event.stopPropagation();Breeding.confirmDeleteBT(\'' + s.sowNo + '\',\'' + b.date + '\',' + b.bt + ')">' + (b.date || '').slice(5) + ' ' + b.bt + '</span>';
         }
         html += '</div>';
       }
 
       html += '<div class="action-buttons">';
       html += '<button class="btn-bt" onclick="Breeding.openBTModal(\'' + s.sowNo + '\')">BT値</button>';
+      html += '<button class="btn-plan' + (planned ? ' on' : '') + '" onclick="MatingPlan.toggle(\'' + s.sowNo + '\',\'' + s.penNo + '\',\'' + t.label + '\')">' +
+        (planned ? '&#10003; 種付予定' : '種付チェック') + '</button>';
       if (item.kind === 'postmating') {
         html += '<button class="btn-mate" onclick="Breeding.openMatingModal(\'' + s.sowNo + '\')">追い種付</button>';
         html += '<button class="btn-done" onclick="PostMating.confirmDone(\'' + s.sowNo + '\')">測定終了</button>';
@@ -355,6 +362,137 @@ var Breeding = {
     Breeding.render();
     App.toast('削除しました');
     OfflineSync.enqueue('deleteBreedingRecord', [sowNo, dateStr, '', bt, '']);
+  }
+};
+
+/**
+ * 今日の種付リスト（種付チェック）。
+ * 現場で今日打つ豚をピックアップするだけ。種付記録（実績）とは連携しない。
+ */
+var MatingPlan = {
+  list: [],
+  panelOpen: false,
+
+  esc: function(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  },
+
+  setList: function(list) {
+    MatingPlan.list = Array.isArray(list) ? list.slice() : [];
+    MatingPlan.applyPendingQueue();
+  },
+
+  /** 未送信の種付チェック操作をサーバー一覧に重ねる（再読込しても押した状態を保つ） */
+  applyPendingQueue: function() {
+    if (typeof OfflineSync === 'undefined' || !OfflineSync.queue) return;
+    OfflineSync.queue.forEach(function(op) {
+      var args = op.args || [];
+      if (op.type === 'recordMatingPlan') {
+        var exists = MatingPlan.list.some(function(r) { return r.date === args[2] && String(r.sowNo) === String(args[0]); });
+        if (!exists) MatingPlan.list.push({ date: args[2], sowNo: String(args[0]), penNo: String(args[1] || ''), kind: args[3] || '', at: '' });
+      } else if (op.type === 'deleteMatingPlan') {
+        MatingPlan.list = MatingPlan.list.filter(function(r) { return !(r.date === args[1] && String(r.sowNo) === String(args[0])); });
+      }
+    });
+  },
+
+  todayList: function() {
+    var today = App.today();
+    var seen = {};
+    var rows = MatingPlan.list.filter(function(r) {
+      var key = String(r.sowNo);
+      if (r.date !== today || seen[key]) return false;
+      seen[key] = true;
+      return true;
+    });
+    rows.sort(function(a, b) {
+      var penA = parseInt(a.penNo, 10) || 99999;
+      var penB = parseInt(b.penNo, 10) || 99999;
+      if (penA !== penB) return penA - penB;
+      return (parseInt(a.sowNo, 10) || 0) - (parseInt(b.sowNo, 10) || 0);
+    });
+    return rows;
+  },
+
+  isChecked: function(sowNo) {
+    var today = App.today();
+    sowNo = String(sowNo);
+    for (var i = 0; i < MatingPlan.list.length; i++) {
+      if (MatingPlan.list[i].date === today && String(MatingPlan.list[i].sowNo) === sowNo) return true;
+    }
+    return false;
+  },
+
+  /** 未送信の逆操作が残っていれば打ち消す（オン→オフの押し直しで余計な送信をしない） */
+  cancelPendingOpposite: function(type, sowNo, dateStr) {
+    if (typeof OfflineSync === 'undefined') return false;
+    var q = OfflineSync.queue || [];
+    for (var i = q.length - 1; i >= 0; i--) {
+      var op = q[i];
+      if (op.type !== 'recordMatingPlan' && op.type !== 'deleteMatingPlan') continue;
+      var args = op.args || [];
+      var opDate = op.type === 'recordMatingPlan' ? args[2] : args[1];
+      if (String(args[0]) !== sowNo || opDate !== dateStr) continue;
+      if (op.type === type && op.state === 'pending') {
+        OfflineSync.removeOperation(op.id);
+        delete OfflineSync.callbacks[op.id];
+        OfflineSync.updateStatus();
+        return true;
+      }
+      return false;
+    }
+    return false;
+  },
+
+  toggle: function(sowNo, penNo, kind) {
+    if (!App.tryAction('plan-' + sowNo, 400)) return;
+    sowNo = String(sowNo);
+    var today = App.today();
+    if (MatingPlan.isChecked(sowNo)) {
+      MatingPlan.list = MatingPlan.list.filter(function(r) {
+        return !(r.date === today && String(r.sowNo) === sowNo);
+      });
+      if (!MatingPlan.cancelPendingOpposite('recordMatingPlan', sowNo, today)) {
+        OfflineSync.enqueue('deleteMatingPlan', [sowNo, today]);
+      }
+      App.toast('No.' + sowNo + ' を種付リストから外しました');
+    } else {
+      MatingPlan.list.push({ date: today, sowNo: sowNo, penNo: String(penNo || ''), kind: kind || '', at: '' });
+      if (!MatingPlan.cancelPendingOpposite('deleteMatingPlan', sowNo, today)) {
+        OfflineSync.enqueue('recordMatingPlan', [sowNo, String(penNo || ''), today, kind || '']);
+      }
+      App.toast('No.' + sowNo + ' を種付リストに入れました');
+    }
+    Breeding.render();
+  },
+
+  togglePanel: function() {
+    MatingPlan.panelOpen = !MatingPlan.panelOpen;
+    MatingPlan.renderPanel();
+  },
+
+  renderPanel: function() {
+    var label = document.getElementById('plan-toggle-label');
+    var body = document.getElementById('plan-body');
+    if (!label || !body || !body.style) return;
+    var rows = MatingPlan.todayList();
+    label.textContent = (MatingPlan.panelOpen ? '－ ' : '＋ ') + '今日の種付リスト（' + rows.length + '頭）';
+    body.style.display = MatingPlan.panelOpen ? 'block' : 'none';
+    if (!MatingPlan.panelOpen) return;
+    if (!rows.length) {
+      body.innerHTML = '<div class="plan-empty">まだありません。各カードの「種付チェック」で追加します。</div>';
+      return;
+    }
+    var html = '<table class="plan-table"><thead><tr><th>Pen</th><th>母豚No</th><th>区分</th><th></th></tr></thead><tbody>';
+    rows.forEach(function(r) {
+      html += '<tr><td>' + MatingPlan.esc(r.penNo) + '</td><td><strong>' + MatingPlan.esc(r.sowNo) + '</strong></td>' +
+        '<td>' + MatingPlan.esc(r.kind) + '</td>' +
+        '<td><button class="plan-remove" onclick="MatingPlan.toggle(\'' + MatingPlan.esc(r.sowNo) + '\',\'' + MatingPlan.esc(r.penNo) + '\',\'\')">外す</button></td></tr>';
+    });
+    html += '</tbody></table>';
+    body.innerHTML = html;
   }
 };
 
