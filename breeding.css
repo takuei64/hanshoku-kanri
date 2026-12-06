@@ -357,6 +357,19 @@ body {
   padding: 8px 12px; font-size: 14px;
 }
 .bt-deletable:active { background: #fce8e6; color: var(--danger); }
+/* 今日入力したBT値：枠の色を変える（どこまで入力したか一目で分かるように） */
+.bt-chip { border: 2px solid transparent; }
+.bt-chip.bt-today { border-color: var(--primary); color: var(--primary-dark); font-weight: 700; }
+
+/* 種付チェック */
+.btn-plan { background: #fff !important; color: var(--danger) !important; border: 2px solid var(--danger) !important; }
+.btn-plan.on { background: var(--danger) !important; color: #fff !important; }
+.card.plan-checked { background: #fff4f3; }
+.plan-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+.plan-table th { text-align: left; font-size: 12px; color: var(--text-sub); font-weight: 600; padding: 4px 6px; border-bottom: 1px solid #dadce0; }
+.plan-table td { padding: 6px; border-bottom: 1px solid #f1f3f4; }
+.plan-remove { border: 1px solid #dadce0; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text-sub); min-height: 40px; }
+.plan-empty { font-size: 13px; color: var(--text-sub); padding: 8px 0; }
 
 /* タイムライン削除ボタン */
 .tl-delete {

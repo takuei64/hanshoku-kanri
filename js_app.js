@@ -39,9 +39,11 @@ var App = {
     ReheatCheck.list = data.reheatCheckList || [];
     PregCheck.list = data.pregnancyCheckList || [];
     PenTask.list = data.penTaskList || [];
+    MatingPlan.setList(data.matingPlanList);
     if (typeof SemenMaker !== 'undefined') SemenMaker.init(data.semenMakers);
     App.dataLoaded = true;
     OfflineSync.init();
+    MatingPlan.applyPendingQueue();
     App.navigateTo('breeding');
   },
 
@@ -107,6 +109,7 @@ var App = {
           ReheatCheck.list = data.reheatCheckList || [];
           PregCheck.list = data.pregnancyCheckList || [];
           PenTask.list = data.penTaskList || [];
+          MatingPlan.setList(data.matingPlanList);
           if (typeof SemenMaker !== 'undefined') SemenMaker.applyServerList(data.semenMakers);
           if (App.currentPage === 'breeding') Breeding.render();
           if (App.currentPage === 'pregcheck') PregCheck.render();

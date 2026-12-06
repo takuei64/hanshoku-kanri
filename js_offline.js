@@ -544,7 +544,9 @@ var OfflineSync = {
       deleteMatingRecord: '種付削除',
       deleteFarrowingRecord: '分娩削除',
       deleteWeaningRecord: '離乳削除',
-      saveSemenMakers: '精液メーカー設定'
+      saveSemenMakers: '精液メーカー設定',
+      recordMatingPlan: '種付チェック',
+      deleteMatingPlan: '種付チェック取消'
     };
     var args = op.args || [];
     if (op.type === 'saveSemenMakers') return labels.saveSemenMakers;
