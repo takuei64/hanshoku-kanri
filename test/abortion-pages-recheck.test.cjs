@@ -59,7 +59,7 @@ test('Pages index.html: 現在地の操作シートに流産ボタン、日付�
   const sheet = html.slice(html.indexOf('id="loc-action-sheet"'), html.indexOf('</div>', html.indexOf('SowLocation.actionDeath()')));
   assert.match(sheet, /onclick="SowLocation\.actionMating\(\)">種付登録[\s\S]*onclick="SowLocation\.actionAbortion\(\)">流産<\/button>[\s\S]*onclick="SowLocation\.actionFarrowing\(\)">分娩登録/);
   assert.match(html, /id="status-modal"[\s\S]*<input type="date" id="status-date">[\s\S]*id="status-modal-desc"[\s\S]*onclick="Breeding\.confirmStatus\(\)"/);
-  for (const f of ['js_app.js', 'js_breeding.js', 'js_pregcheck.js', 'js_sow.js']) assert.match(html, new RegExp('<script src="\\./' + f.replace('.', '\\.') + '">'));
+  for (const f of ['js_app.js', 'js_breeding.js', 'js_pregcheck.js', 'js_sow.js']) assert.match(html, new RegExp('<script src="\\./' + f.replace('.', '\\.') + '(\\?v=\\d+)?">'));
 });
 
 test('Pages sw.js: 流産対応のJSをキャッシュし、main からキャッシュ名を更新している', () => {
