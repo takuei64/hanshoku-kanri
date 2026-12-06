@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'breeding-pwa-v161-mating-plan';
+const CACHE_NAME = 'breeding-pwa-v162-fresh-assets';
 const BASE_PATH = '/hanshoku-kanri/';
 const APP_SHELL = [
   BASE_PATH,
@@ -51,15 +51,17 @@ self.addEventListener('fetch', function(event) {
   var url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
+  // ブラウザのHTTPキャッシュ（GitHub Pagesは10分）で古いJSが出ないよう、毎回サーバーに確認する
+  var networkRequest = request.mode === 'navigate' ? request : new Request(request, { cache: 'no-cache' });
   event.respondWith(
-    fetch(request).then(function(response) {
+    fetch(networkRequest).then(function(response) {
       if (response && response.ok) {
         var copy = response.clone();
         caches.open(CACHE_NAME).then(function(cache) { cache.put(request, copy); });
       }
       return response;
     }).catch(function() {
-      return caches.match(request).then(function(cached) {
+      return caches.match(request, { ignoreSearch: true }).then(function(cached) {
         if (cached) return cached;
         if (event.request.mode === 'navigate') {
           return new Response('オフライン準備が未完了です', {
