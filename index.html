@@ -9,9 +9,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./breeding.css?v=163">
-  <link rel="stylesheet" href="./pwa.css?v=163">
-  <script src="./pwa-runtime.js?v=163"></script>
+  <link rel="stylesheet" href="./breeding.css?v=164">
+  <link rel="stylesheet" href="./pwa.css?v=164">
+  <script src="./pwa-runtime.js?v=164"></script>
 </head>
 <body>
 
@@ -70,8 +70,14 @@
     <div id="pregcheck-list"></div>
   </div>
 
-  <!-- 画面5: 分娩舎移動 -->
+  <!-- 画面5: 分娩舎移動・哺乳群編成・離乳 -->
   <div id="page-farrowing" class="page">
+    <div class="subtab-bar">
+      <button id="farrow-subtab-schedule" class="active" onclick="Nursing.switchSubTab('schedule')">分娩予定</button>
+      <button id="farrow-subtab-nursing" onclick="Nursing.switchSubTab('nursing')">哺乳・離乳<span id="farrow-subtab-nursing-count"></span></button>
+    </div>
+
+    <div id="farrowing-schedule-view">
     <div id="farrowing-list"></div>
 
     <div class="card" id="lot-section" style="margin-top:8px">
@@ -133,6 +139,15 @@
 
     <!-- ほ育事故履歴 -->
     <div id="accident-list"></div>
+    </div><!-- /#farrowing-schedule-view -->
+
+    <!-- 哺乳・群編成・21日齢離乳ビュー -->
+    <div id="farrowing-nursing-view" style="display:none">
+      <div class="search-bar" style="margin-bottom:8px">
+        <input type="text" id="nursing-search" placeholder="母豚No・ペン検索" oninput="Nursing.render()">
+      </div>
+      <div id="nursing-list"></div>
+    </div>
   </div>
 
   <!-- 分娩舎移動モーダル -->
@@ -212,6 +227,8 @@
         <button class="submit-btn" style="background:#d93025" onclick="SowLocation.actionMating()">種付登録</button>
         <button class="submit-btn" style="background:var(--danger)" onclick="SowLocation.actionAbortion()">流産</button>
         <button class="submit-btn" style="background:var(--success)" onclick="SowLocation.actionFarrowing()">分娩登録</button>
+        <button class="submit-btn" style="background:#1a73e8" onclick="SowLocation.actionNursingGroup()">哺乳・群編成</button>
+        <button class="submit-btn" style="background:#0d904f" onclick="SowLocation.actionWeaning()">離乳登録（21日齢）</button>
         <button class="submit-btn" style="background:#9b59b6" onclick="SowLocation.actionPenTask()">ペン作業記録</button>
         <button class="submit-btn" style="background:var(--danger)" onclick="SowLocation.actionDeath()">死亡登録</button>
         <button class="submit-btn" style="background:#7f1d1d" onclick="SowLocation.actionRetire()">廃用</button>
@@ -275,8 +292,9 @@
 
   <!-- 画面6: 母豚現在地一覧 -->
   <div id="page-location" class="page">
-    <div class="search-bar">
-      <input type="text" id="location-search" placeholder="母豚No検索" oninput="SowLocation.filter()">
+    <div class="search-bar" style="display:flex;gap:6px">
+      <input type="text" id="location-search" placeholder="母豚No検索" oninput="SowLocation.filter()" style="flex:1">
+      <button class="btn-register-sm" onclick="Nursing.openSowMasterModal()">＋母豚登録</button>
     </div>
     <div id="location-count" style="font-size:12px;color:var(--text-sub);padding:4px 8px"></div>
     <div id="location-list"></div>
@@ -374,6 +392,162 @@
   </div>
 </div>
 
+<!-- 群編成モーダル -->
+<div class="modal-overlay" id="nursing-group-modal">
+  <div class="modal-content" style="position:relative">
+    <button class="modal-close" onclick="App.hideModal('nursing-group-modal')">&times;</button>
+    <div class="modal-title">群編成 <span id="ng-sow-label"></span></div>
+    <div class="modal-note">初期3〜4日の出し入れが落ち着くまで何度でも修正できます（最新が反映されます）。</div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>記録日</label>
+        <input type="date" id="ng-date">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>保育開始頭数</label>
+        <input type="number" id="ng-count" inputmode="numeric" placeholder="例: 12">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>子豚サイズ区分</label>
+      <div class="choice-chips" id="ng-size-chips">
+        <button type="button" data-val="大" onclick="Nursing.selectSize('大')">大</button>
+        <button type="button" data-val="中" onclick="Nursing.selectSize('中')">中</button>
+        <button type="button" data-val="小" onclick="Nursing.selectSize('小')">小</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>メモ</label>
+      <input type="text" id="ng-memo" placeholder="任意">
+    </div>
+    <button class="submit-btn" onclick="Nursing.submitGroup()">群編成を記録</button>
+  </div>
+</div>
+
+<!-- 里子（入/出）モーダル -->
+<div class="modal-overlay" id="nursing-foster-modal">
+  <div class="modal-content" style="position:relative">
+    <button class="modal-close" onclick="App.hideModal('nursing-foster-modal')">&times;</button>
+    <div class="modal-title">里子記録 <span id="nf-sow-label"></span></div>
+    <div class="form-group">
+      <label>区分</label>
+      <div class="choice-chips" id="nf-type-chips">
+        <button type="button" data-val="里子入" onclick="Nursing.selectFosterType('里子入')">＋ 里子入</button>
+        <button type="button" data-val="里子出" onclick="Nursing.selectFosterType('里子出')">－ 里子出</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>日付</label>
+        <input type="date" id="nf-date">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>頭数</label>
+        <input type="number" id="nf-count" inputmode="numeric" placeholder="例: 2">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>メモ（移動元/先など）</label>
+      <input type="text" id="nf-memo" placeholder="任意">
+    </div>
+    <button class="submit-btn" style="background:#7b1fa2" onclick="Nursing.submitFoster()">里子を記録</button>
+  </div>
+</div>
+
+<!-- 哺乳中死亡モーダル -->
+<div class="modal-overlay" id="nursing-death-modal">
+  <div class="modal-content" style="position:relative">
+    <button class="modal-close" onclick="App.hideModal('nursing-death-modal')">&times;</button>
+    <div class="modal-title">哺乳中死亡 <span id="nd-sow-label"></span></div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>日付</label>
+        <input type="date" id="nd-date">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>死亡頭数</label>
+        <input type="number" id="nd-count" inputmode="numeric" placeholder="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>原因</label>
+      <select id="nd-cause">
+        <option value="圧死">圧死</option>
+        <option value="虚弱">虚弱</option>
+        <option value="下痢">下痢</option>
+        <option value="その他">その他</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label>体重 (kg・1頭分・任意)</label>
+      <input type="number" id="nd-weight" inputmode="decimal" step="0.01" placeholder="例: 1.2">
+    </div>
+    <div class="form-group">
+      <label>メモ</label>
+      <input type="text" id="nd-memo" placeholder="任意">
+    </div>
+    <button class="submit-btn" style="background:var(--danger)" onclick="Nursing.submitDeath()">死亡を記録</button>
+  </div>
+</div>
+
+<!-- 21日齢離乳記録モーダル（母豚ステータス非連動） -->
+<div class="modal-overlay" id="weaning-modal">
+  <div class="modal-content" style="position:relative">
+    <button class="modal-close" onclick="App.hideModal('weaning-modal')">&times;</button>
+    <div class="modal-title">離乳記録 <span id="wean-sow-label"></span></div>
+    <div class="modal-note" id="wean-hint">離乳シートに独立して記録します（母豚ステータス・ペンには影響しません）。</div>
+    <div class="form-group">
+      <label>離乳日</label>
+      <input type="date" id="wean-date">
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>離乳頭数</label>
+        <input type="number" id="wean-count" inputmode="numeric" placeholder="頭数">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>ほ育中死亡頭数</label>
+        <input type="number" id="wean-deaths" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>メモ</label>
+      <input type="text" id="wean-memo" placeholder="任意">
+    </div>
+    <button class="submit-btn" style="background:var(--success)" onclick="Nursing.submitWeaning()">離乳を記録</button>
+  </div>
+</div>
+
+<!-- 母豚登録・生年月日マスターモーダル -->
+<div class="modal-overlay" id="sow-master-modal">
+  <div class="modal-content" style="position:relative">
+    <button class="modal-close" onclick="App.hideModal('sow-master-modal')">&times;</button>
+    <div class="modal-title" id="sm-title">母豚登録・生年月日マスター</div>
+    <div class="modal-note">母豚番号をキーに「母豚記録」シートへ登録・更新します。</div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>母豚番号</label>
+        <input type="number" id="sm-sow-no" inputmode="numeric" placeholder="例: 512">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>生年月日</label>
+        <input type="date" id="sm-birth-date">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group" style="flex:1">
+        <label>耳刻No（任意）</label>
+        <input type="text" id="sm-ear-tag" placeholder="任意">
+      </div>
+      <div class="form-group" style="flex:1">
+        <label>導入産次（任意）</label>
+        <input type="number" id="sm-parity" inputmode="numeric" placeholder="0">
+      </div>
+    </div>
+    <button class="submit-btn" onclick="Nursing.submitSowMaster()">マスターに保存</button>
+  </div>
+</div>
+
 <!-- タブバー（5タブ: 繁殖に種後・再発を統合） -->
 <div class="tab-bar">
   <button data-page="breeding" class="active">
@@ -410,17 +584,18 @@
 var __initialData = PwaStore.loadInitialData();
 var __authToken = PwaAuth.loadToken();
 </script>
-<script src="./js_offline.js?v=163"></script>
-<script src="./js_app.js?v=163"></script>
-<script src="./js_semenmaker.js?v=163"></script>
-<script src="./js_breeding.js?v=163"></script>
-<script src="./js_postmating.js?v=163"></script>
-<script src="./js_reheatcheck.js?v=163"></script>
-<script src="./js_pregcheck.js?v=163"></script>
-<script src="./js_farrowing.js?v=163"></script>
-<script src="./js_sow.js?v=163"></script>
-<script src="./js_pentask.js?v=163"></script>
-<script src="./pwa-hooks.js?v=163"></script>
+<script src="./js_offline.js?v=164"></script>
+<script src="./js_app.js?v=164"></script>
+<script src="./js_semenmaker.js?v=164"></script>
+<script src="./js_breeding.js?v=164"></script>
+<script src="./js_postmating.js?v=164"></script>
+<script src="./js_reheatcheck.js?v=164"></script>
+<script src="./js_pregcheck.js?v=164"></script>
+<script src="./js_farrowing.js?v=164"></script>
+<script src="./js_nursing.js?v=164"></script>
+<script src="./js_sow.js?v=164"></script>
+<script src="./js_pentask.js?v=164"></script>
+<script src="./pwa-hooks.js?v=164"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {

@@ -40,6 +40,7 @@
         postMatingList: typeof PostMating !== 'undefined' ? (PostMating.list || []) : [],
         farrowingList: typeof Farrowing !== 'undefined' ? (Farrowing.list || []) : [],
         accidentList: typeof Farrowing !== 'undefined' ? (Farrowing.accidentList || []) : [],
+        nursingList: typeof Nursing !== 'undefined' ? (Nursing.list || []) : [],
         matingLotReport: typeof Farrowing !== 'undefined' ? (Farrowing.lotReport || null) : null,
         locationList: SowLocation.list || [],
         reheatCheckList: typeof ReheatCheck !== 'undefined' ? (ReheatCheck.list || []) : [],
@@ -324,6 +325,7 @@
       PostMating.list = data.postMatingList || [];
       Farrowing.list = data.farrowingList || [];
       Farrowing.accidentList = data.accidentList || [];
+      if (typeof Nursing !== 'undefined') Nursing.list = data.nursingList || [];
       Farrowing.lotReport = data.matingLotReport || null;
       var lotSelect = document.getElementById('lot-select');
       if (lotSelect) lotSelect.options.length = 0;

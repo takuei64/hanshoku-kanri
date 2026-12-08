@@ -221,6 +221,9 @@ var Farrowing = {
 
     App.hideModal('farrow-record-modal');
     App.armTapShield(400);
+    if (typeof Nursing !== 'undefined') {
+      Nursing.addLocalFarrowing(sowNo, dateStr, total, stillWhite + stillBlack);
+    }
     App.toast('分娩を記録しました');
     OfflineSync.enqueue('recordFarrowing', [sowNo, dateStr, total, stillWhite, stillBlack, sizeLevel, litterVar, memo]);
   },

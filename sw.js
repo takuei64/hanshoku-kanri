@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'breeding-pwa-v163-back-guard';
+const CACHE_NAME = 'breeding-pwa-v164-nursing';
 const BASE_PATH = '/hanshoku-kanri/';
 const APP_SHELL = [
   BASE_PATH,
@@ -20,6 +20,7 @@ const APP_SHELL = [
   BASE_PATH + 'js_reheatcheck.js',
   BASE_PATH + 'js_pregcheck.js',
   BASE_PATH + 'js_farrowing.js',
+  BASE_PATH + 'js_nursing.js',
   BASE_PATH + 'js_sow.js',
   BASE_PATH + 'js_pentask.js'
 ];

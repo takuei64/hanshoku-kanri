@@ -35,6 +35,7 @@ var App = {
     Farrowing.list = data.farrowingList || [];
     Farrowing.accidentList = data.accidentList || [];
     Farrowing.lotReport = data.matingLotReport || null;
+    if (typeof Nursing !== 'undefined') Nursing.list = data.nursingList || [];
     SowLocation.list = data.locationList || [];
     ReheatCheck.list = data.reheatCheckList || [];
     PregCheck.list = data.pregnancyCheckList || [];
@@ -70,6 +71,10 @@ var App = {
     if (page === 'farrowing') {
       Farrowing.render();
       Farrowing.renderAccidents();
+      if (typeof Nursing !== 'undefined') {
+        Nursing.updateSubTabBadge();
+        if (Nursing.activeSubTab === 'nursing') Nursing.render();
+      }
       if (Farrowing.lotPanelOpen) Farrowing.ensureLotReportLoaded();
     }
     if (page === 'location') SowLocation.render();
@@ -105,6 +110,7 @@ var App = {
           PostMating.list = data.postMatingList || [];
           Farrowing.list = data.farrowingList || [];
           Farrowing.accidentList = data.accidentList || [];
+          if (typeof Nursing !== 'undefined') Nursing.list = data.nursingList || [];
           SowLocation.list = data.locationList || [];
           ReheatCheck.list = data.reheatCheckList || [];
           PregCheck.list = data.pregnancyCheckList || [];
@@ -116,6 +122,10 @@ var App = {
           if (App.currentPage === 'farrowing') {
             Farrowing.render();
             Farrowing.renderAccidents();
+            if (typeof Nursing !== 'undefined') {
+              Nursing.updateSubTabBadge();
+              if (Nursing.activeSubTab === 'nursing') Nursing.render();
+            }
             if (Farrowing.lotPanelOpen) Farrowing.ensureLotReportLoaded();
           }
           if (App.currentPage === 'location') SowLocation.render();

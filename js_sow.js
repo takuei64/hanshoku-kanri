@@ -69,6 +69,16 @@ var SowLocation = {
     Farrowing.openRecordModal(SowLocation.actionSowNo);
   },
 
+  actionNursingGroup: function() {
+    App.hideModal('loc-action-sheet');
+    if (typeof Nursing !== 'undefined') Nursing.openGroupModal(SowLocation.actionSowNo);
+  },
+
+  actionWeaning: function() {
+    App.hideModal('loc-action-sheet');
+    if (typeof Nursing !== 'undefined') Nursing.openWeaningModal(SowLocation.actionSowNo);
+  },
+
   actionAbortion: function() {
     App.hideModal('loc-action-sheet');
     Breeding.openStatusModal(SowLocation.actionSowNo, '流産');
@@ -275,8 +285,10 @@ var SowCard = {
     html += '</div>';
     if (data.info.earTag) html += '<div style="font-size:13px;color:var(--text-sub)">耳刻: ' + data.info.earTag + '</div>';
     if (data.info.birthDate) html += '<div style="font-size:13px;color:var(--text-sub)">生年月日: ' + data.info.birthDate + '</div>';
-    html += '<div style="display:flex;gap:6px;margin-top:8px">';
+    html += '<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">';
     html += '<button class="btn-mate" onclick="Mating.open(\'' + data.info.sowNo + '\')">種付登録</button>';
+    html += '<button class="btn-mate" style="background:#0d904f" onclick="Nursing.openWeaningModal(\'' + data.info.sowNo + '\')">離乳記録</button>';
+    html += '<button class="btn-mate" style="background:#5f6368" onclick="SowCard.openMasterEdit()">生年月日編集</button>';
     html += '</div>';
     html += '</div>';
 
@@ -321,6 +333,18 @@ var SowCard = {
     if (cardPage && cardPage.classList.contains('active') && input && String(input.value) === String(sowNo)) {
       SowCard.search(sowNo);
     }
+  },
+
+  openMasterEdit: function() {
+    if (!SowCard.currentData || !SowCard.currentData.info || typeof Nursing === 'undefined') return;
+    var info = SowCard.currentData.info;
+    Nursing.openSowMasterModal({
+      sowNo: info.sowNo,
+      birthDate: info.birthDate || '',
+      earTag: info.earTag || '',
+      introductionParity: info.introductionParity || '',
+      lockSowNo: true
+    });
   },
 
   /** サーバーと同じく、同じ条件の行は末尾から1件だけ画面から外す。 */
