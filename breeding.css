@@ -437,6 +437,71 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 分娩予定テーブル: スマホ1画面に横スクロールなしで収める */
+.farrow-table.farrow-main {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 11px;
+}
+.farrow-table.farrow-main th {
+  font-size: 10px;
+  padding: 6px 2px;
+  text-align: center;
+  white-space: normal;
+  line-height: 1.2;
+}
+.farrow-table.farrow-main td {
+  padding: 7px 2px;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.farrow-table.farrow-main th:nth-child(1),
+.farrow-table.farrow-main td:nth-child(1) {
+  width: 24%;
+  text-align: left;
+  padding-left: 5px;
+  white-space: normal;
+  word-break: break-word;
+  line-height: 1.25;
+}
+.farrow-table.farrow-main td.maker-cell {
+  padding-left: 8px;
+}
+.farrow-table.farrow-main th:nth-child(2),
+.farrow-table.farrow-main td:nth-child(2) { width: 13%; }
+.farrow-table.farrow-main th:nth-child(3),
+.farrow-table.farrow-main td:nth-child(3) { width: 13%; }
+.farrow-table.farrow-main th:nth-child(4),
+.farrow-table.farrow-main td:nth-child(4) { width: 12%; }
+.farrow-table.farrow-main th:nth-child(5),
+.farrow-table.farrow-main td:nth-child(5) { width: 13%; }
+.farrow-table.farrow-main th:nth-child(6),
+.farrow-table.farrow-main td:nth-child(6) {
+  width: 25%;
+  text-align: right;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.farrow-table.farrow-main .status-badge {
+  display: inline-block;
+  font-size: 9px !important;
+  padding: 1px 3px !important;
+  margin-top: 2px;
+}
+.farrow-table.farrow-main .maker-line { margin-top: 2px; }
+.farrow-table.farrow-main .maker-badge {
+  font-size: 10px;
+  padding: 1px 4px;
+  max-width: 100%;
+}
+.farrow-table.farrow-main .btn-move-sm {
+  padding: 5px 5px;
+  font-size: 11px;
+  min-height: 32px;
+  border-radius: 5px;
+}
+
 /* 空状態 */
 .empty-state {
   text-align: center; padding: 40px 16px; color: var(--text-sub);
