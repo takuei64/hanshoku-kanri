@@ -37,6 +37,7 @@ var Breeding = {
   /** キャッシュ済みデータで描画（サーバー呼出し不要） */
   render: function() {
     App.setDateDefault('move-date');
+    if (typeof AttentionSows !== 'undefined') AttentionSows.renderPanel();
     MatingPlan.renderPanel();
 
     var container = document.getElementById('breeding-list');
@@ -211,6 +212,7 @@ var Breeding = {
     if (!App.tryAction('move-submit')) return;
 
     OfflineSync.enqueue('recordMovement', [sowNo, penNo, dateStr]);
+    if (typeof AttentionSows !== 'undefined') AttentionSows.updatePenLocal(sowNo, penNo);
     document.getElementById('move-sow').value = '';
     document.getElementById('move-pen').value = '';
     App.toast('移動を記録しました');
@@ -291,6 +293,7 @@ var Breeding = {
       var maker = typeof SemenMaker !== 'undefined' ? SemenMaker.read('status-maker-chips') : '';
       if (maker) meta = SemenMaker.withMaker(meta, maker);
       App.toast('種付実施を記録しました' + SemenCollection.toastSuffix(meta) + (maker ? SemenMaker.toastSuffix(maker) : ''));
+      if (typeof AttentionSows !== 'undefined') AttentionSows.removeLocal(action.sowNo);
       OfflineSync.enqueue('recordMating', [action.sowNo, dateStr], null, meta);
       Breeding.render();
     } else {
@@ -300,6 +303,9 @@ var Breeding = {
       } else if (action.status === '廃用' && typeof SowLocation !== 'undefined' && SowLocation.removeSowLocal) {
         SowLocation.removeSowLocal(action.sowNo);
       } else {
+        if (action.status === '測定終了' && typeof AttentionSows !== 'undefined') {
+          AttentionSows.markDoneLocal(action.sowNo);
+        }
         Breeding.removeCard(action.sowNo);
       }
       App.toast(action.status + ' を記録しました');
@@ -326,6 +332,17 @@ var Breeding = {
     Breeding.list.push({ sowNo: sowNo, penNo: source.penNo || '不明',
       reason: '流産 ' + days + '日目', status: '流産', group: 0, days: days,
       reproductiveHistory: source.reproductiveHistory, btHistory: source.btHistory || [] });
+    if (typeof AttentionSows !== 'undefined') {
+      AttentionSows.upsertLocal({
+        sowNo: sowNo,
+        penNo: source.penNo || '不明',
+        kind: '流産',
+        days: days,
+        sinceDate: dateStr,
+        status: '流産',
+        hiddenByDone: false
+      });
+    }
     if (App.currentPage === 'location') SowLocation.render();
     if (App.currentPage === 'pregcheck') PregCheck.render();
     if (App.currentPage === 'breeding') Breeding.render();
@@ -492,6 +509,218 @@ var MatingPlan = {
         '<td><button class="plan-remove" onclick="MatingPlan.toggle(\'' + MatingPlan.esc(r.sowNo) + '\',\'' + MatingPlan.esc(r.penNo) + '\',\'\')">外す</button></td></tr>';
     });
     html += '</tbody></table>';
+    body.innerHTML = html;
+  }
+};
+
+/**
+ * 要注意母豚（空胎状態・育成含む）。
+ * 繁殖画面の最上部に配置し、未種付の空胎・流産・離乳後・育成の母豚を
+ * 経過日数の長い順で一目で確認できるようにする（測定終了中でも残す）。
+ */
+var AttentionSows = {
+  list: [],
+  initialized: false,
+  panelOpen: false,
+
+  esc: function(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function(c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  },
+
+  escJs: function(value) {
+    return String(value === null || value === undefined ? '' : value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  },
+
+  sortRows: function(rows) {
+    rows.sort(function(a, b) {
+      var daysA = Number(a.days) || 0;
+      var daysB = Number(b.days) || 0;
+      if (daysB !== daysA) return daysB - daysA;
+      var penA = parseInt(a.penNo, 10) || 99999;
+      var penB = parseInt(b.penNo, 10) || 99999;
+      if (penA !== penB) return penA - penB;
+      return (parseInt(a.sowNo, 10) || 0) - (parseInt(b.sowNo, 10) || 0);
+    });
+    return rows;
+  },
+
+  setList: function(list) {
+    if (Array.isArray(list)) {
+      AttentionSows.list = AttentionSows.sortRows(list.slice());
+      AttentionSows.initialized = true;
+    } else {
+      AttentionSows.list = [];
+      AttentionSows.initialized = false;
+    }
+  },
+
+  /** 古いスナップショットで attentionList が未取得のときだけ Breeding.list から補完する。 */
+  fallbackFromMorning: function() {
+    var rows = [];
+    for (var i = 0; i < (Breeding.list || []).length; i++) {
+      var s = Breeding.list[i];
+      var reason = String(s.reason || '');
+      var kind = reason.indexOf('流産') >= 0 ? '流産'
+               : reason.indexOf('空胎') >= 0 ? '空胎'
+               : reason.indexOf('離乳') >= 0 ? '離乳'
+               : '育成';
+      rows.push({
+        sowNo: String(s.sowNo),
+        penNo: s.penNo || '不明',
+        kind: kind,
+        days: Number(s.days) || 0,
+        sinceDate: '',
+        status: s.status || '',
+        hiddenByDone: false
+      });
+    }
+    return AttentionSows.sortRows(rows);
+  },
+
+  currentList: function() {
+    if (AttentionSows.initialized) return AttentionSows.list;
+    return AttentionSows.fallbackFromMorning();
+  },
+
+  ensureMutableList: function() {
+    if (!AttentionSows.initialized) {
+      AttentionSows.list = AttentionSows.fallbackFromMorning();
+      AttentionSows.initialized = true;
+    }
+  },
+
+  upsertLocal: function(item) {
+    if (!item || !item.sowNo) return;
+    AttentionSows.ensureMutableList();
+    var sn = String(item.sowNo);
+    AttentionSows.list = AttentionSows.list.filter(function(r) { return String(r.sowNo) !== sn; });
+    AttentionSows.list.push({
+      sowNo: sn,
+      penNo: item.penNo || '不明',
+      kind: item.kind || '空胎',
+      days: Math.max(0, Number(item.days) || 0),
+      sinceDate: item.sinceDate || '',
+      status: item.status || '',
+      hiddenByDone: !!item.hiddenByDone
+    });
+    AttentionSows.sortRows(AttentionSows.list);
+    AttentionSows.renderPanel();
+  },
+
+  removeLocal: function(sowNo) {
+    if (!sowNo) return;
+    AttentionSows.ensureMutableList();
+    var sn = String(sowNo);
+    AttentionSows.list = AttentionSows.list.filter(function(r) { return String(r.sowNo) !== sn; });
+    AttentionSows.renderPanel();
+  },
+
+  markDoneLocal: function(sowNo) {
+    if (!sowNo) return;
+    AttentionSows.ensureMutableList();
+    var sn = String(sowNo);
+    for (var i = 0; i < AttentionSows.list.length; i++) {
+      if (String(AttentionSows.list[i].sowNo) === sn) {
+        AttentionSows.list[i].hiddenByDone = true;
+        break;
+      }
+    }
+    AttentionSows.renderPanel();
+  },
+
+  updatePenLocal: function(sowNo, penNo) {
+    if (!sowNo || !penNo) return;
+    AttentionSows.ensureMutableList();
+    var sn = String(sowNo);
+    var updated = false;
+    for (var i = 0; i < AttentionSows.list.length; i++) {
+      if (String(AttentionSows.list[i].sowNo) === sn) {
+        AttentionSows.list[i].penNo = String(penNo);
+        updated = true;
+        break;
+      }
+    }
+    if (updated) {
+      AttentionSows.sortRows(AttentionSows.list);
+      AttentionSows.renderPanel();
+    }
+  },
+
+  kindClass: function(kind) {
+    if (kind === '空胎' || kind === '流産') return 'type-empty';
+    if (kind === '離乳') return 'type-weaned';
+    return 'type-rearing';
+  },
+
+  openSow: function(sowNo) {
+    if (typeof SowLocation !== 'undefined' && SowLocation.openActionSheet) {
+      SowLocation.openActionSheet(String(sowNo));
+    } else if (typeof App !== 'undefined' && App.navigateTo) {
+      App.navigateTo('sowcard', { sowNo: String(sowNo) });
+    }
+  },
+
+  togglePanel: function() {
+    AttentionSows.panelOpen = !AttentionSows.panelOpen;
+    AttentionSows.renderPanel();
+  },
+
+  renderPanel: function() {
+    var section = document.getElementById('attention-section');
+    var label = document.getElementById('attention-toggle-label');
+    var badges = document.getElementById('attention-summary-badges');
+    var body = document.getElementById('attention-body');
+    if (!label || !body || !body.style) return;
+
+    var rows = AttentionSows.currentList();
+    if (section && section.classList) {
+      if (rows.length > 0) section.classList.add('has-items');
+      else section.classList.remove('has-items');
+    }
+
+    label.textContent = (AttentionSows.panelOpen ? '－ ' : '＋ ') + '要注意母豚（' + rows.length + '頭）';
+
+    if (badges) {
+      var counts = {};
+      var order = ['空胎', '流産', '離乳', '育成'];
+      for (var c = 0; c < rows.length; c++) {
+        var k = rows[c].kind || '空胎';
+        counts[k] = (counts[k] || 0) + 1;
+      }
+      var badgeHtml = '';
+      for (var o = 0; o < order.length; o++) {
+        if (counts[order[o]]) {
+          badgeHtml += '<span class="type-chip ' + AttentionSows.kindClass(order[o]) + '">' + order[o] + ' ' + counts[order[o]] + '</span>';
+        }
+      }
+      badges.innerHTML = badgeHtml;
+    }
+
+    body.style.display = AttentionSows.panelOpen ? 'block' : 'none';
+    if (!AttentionSows.panelOpen) return;
+
+    if (!rows.length) {
+      body.innerHTML = '<div class="plan-empty">空胎状態の母豚はいません</div>';
+      return;
+    }
+
+    var html = '<table class="attention-table"><thead><tr><th>Pen</th><th>母豚No</th><th>状態</th><th>経過</th></tr></thead><tbody>';
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var cls = AttentionSows.kindClass(r.kind);
+      var sinceText = r.sinceDate ? '<span class="attention-since">' + AttentionSows.esc(String(r.sinceDate).slice(5).replace('-', '/')) + '〜</span>' : '';
+      var doneTag = r.hiddenByDone ? '<span class="attention-done-tag">測定終了中</span>' : '';
+      html += '<tr onclick="AttentionSows.openSow(\'' + AttentionSows.escJs(r.sowNo) + '\')">' +
+        '<td>' + AttentionSows.esc(r.penNo) + '</td>' +
+        '<td><strong>No.' + AttentionSows.esc(r.sowNo) + '</strong></td>' +
+        '<td><span class="type-chip ' + cls + '">' + AttentionSows.esc(r.kind) + '</span>' + doneTag + '</td>' +
+        '<td><span class="attention-days">' + AttentionSows.esc(r.days) + '日目</span>' + sinceText + '</td>' +
+        '</tr>';
+    }
+    html += '</tbody></table>';
+    html += '<div class="attention-hint">行をタップすると個体情報・種付・廃用を開けます（空胎・流産・離乳後・育成の未種付を表示）</div>';
     body.innerHTML = html;
   }
 };

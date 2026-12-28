@@ -102,6 +102,7 @@ var SowLocation = {
     sowNo = String(sowNo);
     SowLocation.list = SowLocation.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
     Breeding.list = Breeding.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
+    if (typeof AttentionSows !== 'undefined') AttentionSows.removeLocal(sowNo);
     Farrowing.list = Farrowing.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
     ReheatCheck.list = ReheatCheck.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
     PostMating.list = PostMating.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
@@ -220,6 +221,7 @@ var SowLocation = {
       }
     }
     SowLocation.render();
+    if (typeof AttentionSows !== 'undefined') AttentionSows.updatePenLocal(sowNo, penNo);
     OfflineSync.enqueue('recordMovement', [sowNo, penNo, dateStr]);
     App.toast('移動を記録しました');
   }
@@ -449,6 +451,7 @@ var Mating = {
 
     App.hideModal('mating-modal');
     App.armTapShield(400);
+    if (typeof AttentionSows !== 'undefined') AttentionSows.removeLocal(sowNo);
     App.toast('種付を記録しました' + SemenCollection.toastSuffix(meta) + (maker ? SemenMaker.toastSuffix(maker) : ''));
     OfflineSync.enqueue('recordMating', [sowNo, dateStr], {
       onSuccess: function() { SowCard.refreshIfVisible(sowNo); }

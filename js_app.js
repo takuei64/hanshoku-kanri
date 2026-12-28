@@ -31,6 +31,7 @@ var App = {
     // 初回データはHTMLに埋め込み済み（サーバー往復ゼロ）
     var data = __initialData || {};
     Breeding.list = data.morningList || [];
+    if (typeof AttentionSows !== 'undefined') AttentionSows.setList(data.attentionList);
     PostMating.list = data.postMatingList || [];
     Farrowing.list = data.farrowingList || [];
     Farrowing.accidentList = data.accidentList || [];
@@ -107,6 +108,7 @@ var App = {
           PwaShell.applyData(data);
         } else {
           Breeding.list = data.morningList || [];
+          if (typeof AttentionSows !== 'undefined') AttentionSows.setList(data.attentionList);
           PostMating.list = data.postMatingList || [];
           Farrowing.list = data.farrowingList || [];
           Farrowing.accidentList = data.accidentList || [];

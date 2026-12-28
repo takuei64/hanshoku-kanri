@@ -9,9 +9,9 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icon-192.png" type="image/png">
   <link rel="apple-touch-icon" href="./icon-192.png">
-  <link rel="stylesheet" href="./breeding.css?v=165">
-  <link rel="stylesheet" href="./pwa.css?v=165">
-  <script src="./pwa-runtime.js?v=165"></script>
+  <link rel="stylesheet" href="./breeding.css?v=166">
+  <link rel="stylesheet" href="./pwa.css?v=166">
+  <script src="./pwa-runtime.js?v=166"></script>
 </head>
 <body>
 
@@ -27,6 +27,15 @@
 
   <!-- 画面1: 繁殖管理（移動記録統合） -->
   <div id="page-breeding" class="page active">
+    <!-- 要注意母豚（空胎状態・育成含む） -->
+    <div class="card attention-card" id="attention-section">
+      <div class="section-toggle attention-toggle" onclick="AttentionSows.togglePanel()">
+        <span id="attention-toggle-label">＋ 要注意母豚（0頭）</span>
+        <span id="attention-summary-badges" class="attention-summary-badges"></span>
+      </div>
+      <div id="attention-body" style="display:none"></div>
+    </div>
+
     <!-- 移動記録フォーム（折りたたみ） -->
     <div class="card" id="move-section">
       <div class="section-toggle" onclick="Breeding.toggleMoveForm()">
@@ -584,18 +593,18 @@
 var __initialData = PwaStore.loadInitialData();
 var __authToken = PwaAuth.loadToken();
 </script>
-<script src="./js_offline.js?v=164"></script>
-<script src="./js_app.js?v=164"></script>
-<script src="./js_semenmaker.js?v=164"></script>
-<script src="./js_breeding.js?v=164"></script>
-<script src="./js_postmating.js?v=164"></script>
-<script src="./js_reheatcheck.js?v=164"></script>
-<script src="./js_pregcheck.js?v=164"></script>
-<script src="./js_farrowing.js?v=164"></script>
-<script src="./js_nursing.js?v=164"></script>
-<script src="./js_sow.js?v=164"></script>
-<script src="./js_pentask.js?v=164"></script>
-<script src="./pwa-hooks.js?v=164"></script>
+<script src="./js_offline.js?v=166"></script>
+<script src="./js_app.js?v=166"></script>
+<script src="./js_semenmaker.js?v=166"></script>
+<script src="./js_breeding.js?v=166"></script>
+<script src="./js_postmating.js?v=166"></script>
+<script src="./js_reheatcheck.js?v=166"></script>
+<script src="./js_pregcheck.js?v=166"></script>
+<script src="./js_farrowing.js?v=166"></script>
+<script src="./js_nursing.js?v=166"></script>
+<script src="./js_sow.js?v=166"></script>
+<script src="./js_pentask.js?v=166"></script>
+<script src="./pwa-hooks.js?v=166"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {

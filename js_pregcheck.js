@@ -70,6 +70,17 @@ var PregCheck = {
         reproductiveHistory: pregRow.reproductiveHistory,
         btHistory: []
       });
+      if (typeof AttentionSows !== 'undefined') {
+        AttentionSows.upsertLocal({
+          sowNo: String(sowNo),
+          penNo: pregRow.penNo || '不明',
+          kind: '空胎',
+          days: 0,
+          sinceDate: dateStr,
+          status: '空胎',
+          hiddenByDone: false
+        });
+      }
       // 並び順は統合リストの描画時にペン番号昇順へ揃えられる
     }
 

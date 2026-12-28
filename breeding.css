@@ -371,6 +371,34 @@ body {
 .plan-remove { border: 1px solid #dadce0; background: #fff; border-radius: 8px; padding: 8px 10px; font-size: 13px; color: var(--text-sub); min-height: 40px; }
 .plan-empty { font-size: 13px; color: var(--text-sub); padding: 8px 0; }
 
+/* 要注意母豚（空胎状態・育成含む） */
+.attention-card { border-left: 4px solid #bdc1c6; }
+.attention-card.has-items { border-left-color: var(--danger); background: #fff9f8; }
+.attention-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 6px; flex-wrap: wrap;
+}
+.attention-card.has-items .attention-toggle { color: var(--danger); }
+.attention-summary-badges { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.attention-summary-badges .type-chip { font-size: 10px; padding: 1px 6px; }
+.attention-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 14px; }
+.attention-table th {
+  text-align: left; font-size: 11px; color: var(--text-sub); font-weight: 600;
+  padding: 4px 6px; border-bottom: 1px solid #dadce0; white-space: nowrap;
+}
+.attention-table td {
+  padding: 8px 6px; border-bottom: 1px solid #f1f3f4; vertical-align: middle;
+}
+.attention-table tbody tr { cursor: pointer; -webkit-tap-highlight-color: rgba(217,48,37,.08); }
+.attention-table tbody tr:active { background: #fce8e6; }
+.attention-days { font-weight: 700; color: var(--danger); white-space: nowrap; }
+.attention-since { display: block; font-size: 10px; color: var(--text-sub); font-weight: 400; }
+.attention-done-tag {
+  display: inline-block; font-size: 10px; font-weight: 600; color: #5f6368;
+  background: #f1f3f4; border-radius: 8px; padding: 1px 6px; margin-left: 4px; vertical-align: middle;
+}
+.attention-hint { font-size: 11px; color: var(--text-sub); margin-top: 6px; }
+
 /* タイムライン削除ボタン */
 .tl-delete {
   margin-left: auto;

@@ -37,6 +37,7 @@
       if (typeof Breeding === 'undefined' || typeof SowLocation === 'undefined') return false;
       return PwaStore.saveSnapshot({
         morningList: Breeding.list || [],
+        attentionList: typeof AttentionSows !== 'undefined' && AttentionSows.initialized ? (AttentionSows.list || []) : undefined,
         postMatingList: typeof PostMating !== 'undefined' ? (PostMating.list || []) : [],
         farrowingList: typeof Farrowing !== 'undefined' ? (Farrowing.list || []) : [],
         accidentList: typeof Farrowing !== 'undefined' ? (Farrowing.accidentList || []) : [],
@@ -322,6 +323,7 @@
     applyData: function(data) {
       if (!data || typeof data !== 'object') return;
       Breeding.list = data.morningList || [];
+      if (typeof AttentionSows !== 'undefined') AttentionSows.setList(data.attentionList);
       PostMating.list = data.postMatingList || [];
       Farrowing.list = data.farrowingList || [];
       Farrowing.accidentList = data.accidentList || [];
