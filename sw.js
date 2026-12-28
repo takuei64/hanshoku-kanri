@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'breeding-pwa-v166-attention';
+const CACHE_NAME = 'breeding-pwa-v167-sw-refresh';
 const BASE_PATH = '/hanshoku-kanri/';
 const APP_SHELL = [
   BASE_PATH,
@@ -28,7 +28,13 @@ const APP_SHELL = [
 self.addEventListener('install', function(event) {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then(function(cache) { return cache.addAll(APP_SHELL); })
+      .then(function(cache) {
+        return Promise.all(APP_SHELL.map(function(url) {
+          return fetch(new Request(url, { cache: 'no-cache' })).then(function(res) {
+            if (res && res.ok) return cache.put(url, res);
+          });
+        }));
+      })
       .then(function() { return self.skipWaiting(); })
   );
 });
@@ -52,8 +58,9 @@ self.addEventListener('fetch', function(event) {
   var url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-  // ブラウザのHTTPキャッシュ（GitHub Pagesは10分）で古いJSが出ないよう、毎回サーバーに確認する
-  var networkRequest = request.mode === 'navigate' ? request : new Request(request, { cache: 'no-cache' });
+  // ブラウザのHTTPキャッシュ（GitHub Pagesは10分）で古いHTML/JSが出ないよう、
+  // navigate を含めて毎回サーバーに確認する（navigate Request の直接複製は不可なので URL から生成）。
+  var networkRequest = new Request(request.url, { cache: 'no-cache' });
   event.respondWith(
     fetch(networkRequest).then(function(response) {
       if (response && response.ok) {

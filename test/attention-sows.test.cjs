@@ -130,7 +130,7 @@ test('HTML/SW/GAS整合性: 繁殖メニューの最上部に要注意母豚が�
   const strip = s => s.replace(/^<(script|style)>\s*/, '').replace(/\s*<\/(script|style)>\s*$/, '').trim();
   assert.equal(strip(readGas('js_breeding.html')), read('js_breeding.js').trim());
   assert.equal(strip(readGas('js_pregcheck.html')), read('js_pregcheck.js').trim());
-  assert.match(read('sw.js'), /CACHE_NAME = 'breeding-pwa-v166-attention'/);
+  assert.match(read('sw.js'), /CACHE_NAME = 'breeding-pwa-v167-sw-refresh'/);
   assert.match(readGas('api_breeding.js'), /CACHE_KEY_INITIAL = 'init_v30_attention'/);
   assert.match(readGas('webapp.js'), /c\.remove\('init_v30_attention'\)/);
 });
