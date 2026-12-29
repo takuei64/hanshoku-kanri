@@ -58,6 +58,10 @@ var PregCheck = {
     PregCheck.list = PregCheck.list.filter(function(s) { return s.sowNo !== sowNo; });
     setTimeout(function() { PregCheck.render(); }, 500);
 
+    if (status === '妊娠鑑定済' && typeof AttentionSows !== 'undefined') {
+      AttentionSows.removeLocal(sowNo);
+    }
+
     if (status === '空胎' && pregRow && typeof Breeding !== 'undefined') {
       Breeding.list = Breeding.list.filter(function(s) { return String(s.sowNo) !== String(sowNo); });
       Breeding.list.push({

@@ -32,6 +32,7 @@ var ReheatCheck = {
   removeLocal: function(sowNo) {
     sowNo = String(sowNo);
     ReheatCheck.list = ReheatCheck.list.filter(function(s) { return String(s.sowNo) !== sowNo; });
+    if (typeof AttentionSows !== 'undefined') AttentionSows.removeLocal(sowNo);
     ReheatCheck.render();
   },
 

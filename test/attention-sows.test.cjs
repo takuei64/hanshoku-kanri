@@ -82,34 +82,42 @@ function loadPages() {
   return { c: ctx, el, store, toasts, flush };
 }
 
-test('GAS buildAttentionListFromCurrent_: 空胎・流産・離乳後・育成（測定終了中含む）を抽出し経過日数降順で返す', () => {
+test('GAS buildAttentionListFromCurrent_: 空胎・流産・離乳後・育成（測定終了中含む）・再発21日以降未確認を抽出し経過日数降順で返す', () => {
   const g = loadGas();
   const rows = [
     // 空胎（ストール、30日前）
-    { sowNo: '998', penNo: '31', area: 'ストール', latestMoveDate: ago(80), latestMatingDate: ago(55), latestFarrowingDate: ago(115), matingStatus: '空胎', emptyDate: ago(30), breedingDoneDate: '' },
+    { sowNo: '998', penNo: '31', area: 'ストール', latestMoveDate: ago(80), latestMatingDate: ago(55), latestFarrowingDate: ago(115), matingStatus: '空胎', emptyDate: ago(30), breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 育成（ストール、47日前、昨日測定終了 → 朝チェックでは隠れるが要注意母豚には残る）
-    { sowNo: '9996', penNo: '147', area: 'ストール', latestMoveDate: ago(47), latestMatingDate: '', latestFarrowingDate: '', matingStatus: '', emptyDate: '', breedingDoneDate: ago(1) },
+    { sowNo: '9996', penNo: '147', area: 'ストール', latestMoveDate: ago(47), latestMatingDate: '', latestFarrowingDate: '', matingStatus: '', emptyDate: '', breedingDoneDate: ago(1), reheatDoneDate: '', pregnancyDoneDate: '' },
+    // 再発未確認（種付後23日、未確認）
+    { sowNo: '5283', penNo: '61', area: 'ストール', latestMoveDate: ago(60), latestMatingDate: ago(23), latestFarrowingDate: ago(100), matingStatus: '通常', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
+    // 再発未確認（種付後21日ちょうど、未確認）
+    { sowNo: '5106', penNo: '67', area: 'ストール', latestMoveDate: ago(60), latestMatingDate: ago(21), latestFarrowingDate: '', matingStatus: '通常', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
+    // 除外: 種付後21日だが再発情確認終了済み
+    { sowNo: '1577', penNo: '1045', area: '分娩舎', latestMoveDate: ago(60), latestMatingDate: ago(21), latestFarrowingDate: '', matingStatus: '通常', emptyDate: '', breedingDoneDate: '', reheatDoneDate: ago(0), pregnancyDoneDate: '' },
+    // 除外: 種付後20日（21日未満）
+    { sowNo: '7220', penNo: '16', area: 'ストール', latestMoveDate: ago(60), latestMatingDate: ago(20), latestFarrowingDate: '', matingStatus: '通常', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 流産（分娩舎でも対象、10日前）
-    { sowNo: '501', penNo: '1012', area: '分娩舎', latestMoveDate: ago(20), latestMatingDate: ago(60), latestFarrowingDate: '', matingStatus: '流産', emptyDate: ago(10), breedingDoneDate: '' },
+    { sowNo: '501', penNo: '1012', area: '分娩舎', latestMoveDate: ago(20), latestMatingDate: ago(60), latestFarrowingDate: '', matingStatus: '流産', emptyDate: ago(10), breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 離乳移動後未種付（ストール、5日前、測定終了を押していても残る）
-    { sowNo: '602', penNo: '12', area: 'ストール', latestMoveDate: ago(5), latestMatingDate: ago(150), latestFarrowingDate: ago(26), matingStatus: '', emptyDate: '', breedingDoneDate: ago(2) },
+    { sowNo: '602', penNo: '12', area: 'ストール', latestMoveDate: ago(5), latestMatingDate: ago(150), latestFarrowingDate: ago(26), matingStatus: '', emptyDate: '', breedingDoneDate: ago(2), reheatDoneDate: '', pregnancyDoneDate: '' },
     // 除外: 分娩舎で哺乳中（未移動）
-    { sowNo: '736', penNo: '1040', area: '分娩舎', latestMoveDate: ago(38), latestMatingDate: ago(138), latestFarrowingDate: ago(23), matingStatus: '', emptyDate: '', breedingDoneDate: '' },
+    { sowNo: '736', penNo: '1040', area: '分娩舎', latestMoveDate: ago(38), latestMatingDate: ago(138), latestFarrowingDate: ago(23), matingStatus: '', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 除外: 妊娠鑑定済
-    { sowNo: '2355', penNo: '154', area: 'ストール', latestMoveDate: ago(47), latestMatingDate: ago(75), latestFarrowingDate: ago(106), matingStatus: '妊娠鑑定済', emptyDate: '', breedingDoneDate: '' },
-    // 除外: 種付済（通常）
-    { sowNo: '9858', penNo: '29', area: 'ストール', latestMoveDate: ago(45), latestMatingDate: ago(9), latestFarrowingDate: ago(87), matingStatus: '通常', emptyDate: '', breedingDoneDate: '' },
+    { sowNo: '2355', penNo: '154', area: 'ストール', latestMoveDate: ago(47), latestMatingDate: ago(75), latestFarrowingDate: ago(106), matingStatus: '妊娠鑑定済', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: ago(45) },
+    // 除外: 種付済（通常、9日目）
+    { sowNo: '9858', penNo: '29', area: 'ストール', latestMoveDate: ago(45), latestMatingDate: ago(9), latestFarrowingDate: ago(87), matingStatus: '通常', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 除外: 廃用
-    { sowNo: '700', penNo: '50', area: 'ストール', latestMoveDate: ago(60), latestMatingDate: ago(80), latestFarrowingDate: '', matingStatus: '廃用', emptyDate: ago(40), breedingDoneDate: '' },
+    { sowNo: '700', penNo: '50', area: 'ストール', latestMoveDate: ago(60), latestMatingDate: ago(80), latestFarrowingDate: '', matingStatus: '廃用', emptyDate: ago(40), breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' },
     // 除外: ペンも移動日もない空行（実データの No.4330 相当）
-    { sowNo: '4330', penNo: '', area: '', latestMoveDate: '', latestMatingDate: '', latestFarrowingDate: '', matingStatus: '', emptyDate: '', breedingDoneDate: '' }
+    { sowNo: '4330', penNo: '', area: '', latestMoveDate: '', latestMatingDate: '', latestFarrowingDate: '', matingStatus: '', emptyDate: '', breedingDoneDate: '', reheatDoneDate: '', pregnancyDoneDate: '' }
   ];
 
   const list = Array.from(g.buildAttentionListFromCurrent_(rows));
-  assert.deepEqual(Array.from(list.map(x => x.sowNo)), ['9996', '998', '501', '602']);
-  assert.deepEqual(Array.from(list.map(x => x.kind)), ['育成', '空胎', '流産', '離乳']);
-  assert.deepEqual(Array.from(list.map(x => x.days)), [47, 30, 10, 5]);
-  assert.deepEqual(Array.from(list.map(x => x.hiddenByDone)), [true, false, false, true]);
+  assert.deepEqual(Array.from(list.map(x => x.sowNo)), ['9996', '998', '5283', '5106', '501', '602']);
+  assert.deepEqual(Array.from(list.map(x => x.kind)), ['育成', '空胎', '再発未確認', '再発未確認', '流産', '離乳']);
+  assert.deepEqual(Array.from(list.map(x => x.days)), [47, 30, 23, 21, 10, 5]);
+  assert.deepEqual(Array.from(list.map(x => x.hiddenByDone)), [true, false, false, false, false, true]);
 
   // 朝リストでは 9996 と 602 は測定終了15日未満で隠れることも併せて確認
   const morning = Array.from(g.buildMorningListFromCurrent_(rows));
@@ -130,9 +138,9 @@ test('HTML/SW/GAS整合性: 繁殖メニューの最上部に要注意母豚が�
   const strip = s => s.replace(/^<(script|style)>\s*/, '').replace(/\s*<\/(script|style)>\s*$/, '').trim();
   assert.equal(strip(readGas('js_breeding.html')), read('js_breeding.js').trim());
   assert.equal(strip(readGas('js_pregcheck.html')), read('js_pregcheck.js').trim());
-  assert.match(read('sw.js'), /CACHE_NAME = 'breeding-pwa-v167-sw-refresh'/);
-  assert.match(readGas('api_breeding.js'), /CACHE_KEY_INITIAL = 'init_v30_attention'/);
-  assert.match(readGas('webapp.js'), /c\.remove\('init_v30_attention'\)/);
+  assert.match(read('sw.js'), /CACHE_NAME = 'breeding-pwa-v168-attention-reheat'/);
+  assert.match(readGas('api_breeding.js'), /CACHE_KEY_INITIAL = 'init_v31_attention_reheat'/);
+  assert.match(readGas('webapp.js'), /c\.remove\('init_v31_attention_reheat'\)/);
 });
 
 test('PWAフロント: 要注意母豚パネルの描画・開閉・楽観的更新（空胎追加/流産追加/測定終了保持/種付・廃用除去）', () => {
@@ -191,18 +199,30 @@ test('PWAフロント: 要注意母豚パネルの描画・開閉・楽観的更
   c.AttentionSows.openSow('998');
   assert.equal(c.modal, 'loc-action-sheet');
   assert.equal(el('loc-action-sow-label').textContent, 'No.998');
+
+  // 再発情確認終了を押すと要注意母豚からも即外れる
+  c.AttentionSows.upsertLocal({ sowNo: '5283', penNo: '61', kind: '再発未確認', days: 23, sinceDate: '2026-12-06', status: '通常', hiddenByDone: false });
+  c.ReheatCheck.list = [{ sowNo: '5283', penNo: '61', days: 23, mateDate: '2026-12-06', btHistory: [] }];
+  assert.ok(c.AttentionSows.list.find(x => x.sowNo === '5283'));
+  c.ReheatCheck.confirmDone('5283');
+  assert.equal(c.AttentionSows.list.find(x => x.sowNo === '5283'), undefined);
 });
 
-test('PWAフロント: 古いスナップショット（attentionList未定義）でもBreeding.listからフォールバック表示', () => {
+test('PWAフロント: 古いスナップショット（attentionList未定義）でもBreeding.listとReheatCheck.list(21日以上)からフォールバック表示', () => {
   const { c, el } = loadPages();
   c.Breeding.list = [
     { sowNo: '998', penNo: '31', reason: '空胎 30日目', group: 0, days: 30, status: '空胎', btHistory: [] },
     { sowNo: '9996', penNo: '147', reason: '育成/移動 47日目', group: 2, days: 47, status: '', btHistory: [] }
   ];
+  c.ReheatCheck.list = [
+    { sowNo: '5283', penNo: '61', days: 23, mateDate: '2026-12-06', status: '通常', btHistory: [] },
+    { sowNo: '7220', penNo: '16', days: 19, mateDate: '2026-12-10', status: '通常', btHistory: [] }
+  ];
   c.AttentionSows.setList(undefined);
   c.Breeding.render();
-  assert.equal(el('attention-toggle-label').textContent, '＋ 要注意母豚（2頭）');
+  assert.equal(el('attention-toggle-label').textContent, '＋ 要注意母豚（3頭）');
   c.AttentionSows.togglePanel();
   const html = el('attention-body').innerHTML;
-  assert.ok(html.indexOf('No.9996') < html.indexOf('No.998'));
+  assert.ok(html.indexOf('No.9996') < html.indexOf('No.998') && html.indexOf('No.998') < html.indexOf('No.5283'));
+  assert.ok(!html.includes('No.7220'));
 });

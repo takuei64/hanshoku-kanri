@@ -305,6 +305,8 @@ var Breeding = {
       } else {
         if (action.status === '測定終了' && typeof AttentionSows !== 'undefined') {
           AttentionSows.markDoneLocal(action.sowNo);
+        } else if (action.status === '妊娠鑑定済' && typeof AttentionSows !== 'undefined') {
+          AttentionSows.removeLocal(action.sowNo);
         }
         Breeding.removeCard(action.sowNo);
       }
@@ -556,9 +558,10 @@ var AttentionSows = {
     }
   },
 
-  /** 古いスナップショットで attentionList が未取得のときだけ Breeding.list から補完する。 */
+  /** 古いスナップショットで attentionList が未取得のときだけ Breeding.list / ReheatCheck.list から補完する。 */
   fallbackFromMorning: function() {
     var rows = [];
+    var seen = {};
     for (var i = 0; i < (Breeding.list || []).length; i++) {
       var s = Breeding.list[i];
       var reason = String(s.reason || '');
@@ -566,6 +569,7 @@ var AttentionSows = {
                : reason.indexOf('空胎') >= 0 ? '空胎'
                : reason.indexOf('離乳') >= 0 ? '離乳'
                : '育成';
+      seen[String(s.sowNo)] = true;
       rows.push({
         sowNo: String(s.sowNo),
         penNo: s.penNo || '不明',
@@ -575,6 +579,22 @@ var AttentionSows = {
         status: s.status || '',
         hiddenByDone: false
       });
+    }
+    if (typeof ReheatCheck !== 'undefined' && Array.isArray(ReheatCheck.list)) {
+      for (var j = 0; j < ReheatCheck.list.length; j++) {
+        var rh = ReheatCheck.list[j];
+        var d = Number(rh.days) || 0;
+        if (d < 21 || seen[String(rh.sowNo)]) continue;
+        rows.push({
+          sowNo: String(rh.sowNo),
+          penNo: rh.penNo || '不明',
+          kind: '再発未確認',
+          days: d,
+          sinceDate: rh.mateDate || rh.eventDate || '',
+          status: rh.status || '通常',
+          hiddenByDone: false
+        });
+      }
     }
     return AttentionSows.sortRows(rows);
   },
@@ -650,6 +670,7 @@ var AttentionSows = {
 
   kindClass: function(kind) {
     if (kind === '空胎' || kind === '流産') return 'type-empty';
+    if (kind === '再発未確認') return 'type-reheat';
     if (kind === '離乳') return 'type-weaned';
     return 'type-rearing';
   },
@@ -684,7 +705,7 @@ var AttentionSows = {
 
     if (badges) {
       var counts = {};
-      var order = ['空胎', '流産', '離乳', '育成'];
+      var order = ['空胎', '流産', '再発未確認', '離乳', '育成'];
       for (var c = 0; c < rows.length; c++) {
         var k = rows[c].kind || '空胎';
         counts[k] = (counts[k] || 0) + 1;
@@ -720,7 +741,7 @@ var AttentionSows = {
         '</tr>';
     }
     html += '</tbody></table>';
-    html += '<div class="attention-hint">行をタップすると個体情報・種付・廃用を開けます（空胎・流産・離乳後・育成の未種付を表示）</div>';
+    html += '<div class="attention-hint">行をタップすると個体情報・種付・廃用を開けます（空胎・流産・離乳後・育成・再発21日〜未確認を表示）</div>';
     body.innerHTML = html;
   }
 };
