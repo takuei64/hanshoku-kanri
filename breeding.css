@@ -135,6 +135,7 @@ body {
 .type-chip.type-empty      { background: #d93025; }
 .type-chip.type-postmating { background: #188038; }
 .type-chip.type-reheat     { background: #8e44ad; }
+.type-chip.type-pregwait   { background: #e37400; }
 .type-summary {
   display: flex; gap: 6px; flex-wrap: wrap; align-items: center;
   padding: 2px 2px 8px;

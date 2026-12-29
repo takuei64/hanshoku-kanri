@@ -585,6 +585,7 @@ var AttentionSows = {
         var rh = ReheatCheck.list[j];
         var d = Number(rh.days) || 0;
         if (d < 21 || seen[String(rh.sowNo)]) continue;
+        seen[String(rh.sowNo)] = true;
         rows.push({
           sowNo: String(rh.sowNo),
           penNo: rh.penNo || '不明',
@@ -592,6 +593,23 @@ var AttentionSows = {
           days: d,
           sinceDate: rh.mateDate || rh.eventDate || '',
           status: rh.status || '通常',
+          hiddenByDone: false
+        });
+      }
+    }
+    if (typeof PregCheck !== 'undefined' && Array.isArray(PregCheck.list)) {
+      for (var p = 0; p < PregCheck.list.length; p++) {
+        var pg = PregCheck.list[p];
+        var pd = Number(pg.days) || 0;
+        if (pd < 21 || seen[String(pg.sowNo)]) continue;
+        seen[String(pg.sowNo)] = true;
+        rows.push({
+          sowNo: String(pg.sowNo),
+          penNo: pg.penNo || '不明',
+          kind: '妊鑑未',
+          days: pd,
+          sinceDate: pg.mateDate || '',
+          status: '通常',
           hiddenByDone: false
         });
       }
@@ -650,6 +668,22 @@ var AttentionSows = {
     AttentionSows.renderPanel();
   },
 
+  /** 再発情確認終了を押しても妊娠鑑定がプラスになるまでは「妊鑑未」として残す。 */
+  markReheatDoneLocal: function(sowNo) {
+    if (!sowNo) return;
+    AttentionSows.ensureMutableList();
+    var sn = String(sowNo);
+    var changed = false;
+    for (var i = 0; i < AttentionSows.list.length; i++) {
+      if (String(AttentionSows.list[i].sowNo) === sn && AttentionSows.list[i].kind === '再発未確認') {
+        AttentionSows.list[i].kind = '妊鑑未';
+        changed = true;
+        break;
+      }
+    }
+    if (changed) AttentionSows.renderPanel();
+  },
+
   updatePenLocal: function(sowNo, penNo) {
     if (!sowNo || !penNo) return;
     AttentionSows.ensureMutableList();
@@ -670,6 +704,7 @@ var AttentionSows = {
 
   kindClass: function(kind) {
     if (kind === '空胎' || kind === '流産') return 'type-empty';
+    if (kind === '妊鑑未') return 'type-pregwait';
     if (kind === '再発未確認') return 'type-reheat';
     if (kind === '離乳') return 'type-weaned';
     return 'type-rearing';
@@ -705,7 +740,7 @@ var AttentionSows = {
 
     if (badges) {
       var counts = {};
-      var order = ['空胎', '流産', '再発未確認', '離乳', '育成'];
+      var order = ['空胎', '流産', '妊鑑未', '再発未確認', '離乳', '育成'];
       for (var c = 0; c < rows.length; c++) {
         var k = rows[c].kind || '空胎';
         counts[k] = (counts[k] || 0) + 1;
@@ -741,7 +776,7 @@ var AttentionSows = {
         '</tr>';
     }
     html += '</tbody></table>';
-    html += '<div class="attention-hint">行をタップすると個体情報・種付・廃用を開けます（空胎・流産・離乳後・育成・再発21日〜未確認を表示）</div>';
+    html += '<div class="attention-hint">行をタップすると個体情報・種付・廃用を開けます（空胎・流産・離乳後・育成・種付21日以上で妊娠鑑定未済を表示）</div>';
     body.innerHTML = html;
   }
 };
